@@ -9,6 +9,10 @@ const VIEWPORT_HEIGHT = 900;
 
 class CaptureError extends Error {}
 
+function sandboxArgs() {
+  return process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox', '--disable-setuid-sandbox'] : [];
+}
+
 function resolveWidth(viewport) {
   return VIEWPORT_WIDTHS[viewport] ?? VIEWPORT_WIDTHS.desktop;
 }
@@ -46,7 +50,7 @@ async function capturePage(targetUrl, { viewport = 'desktop', removeOverlays = t
   const browser = await puppeteer.launch({
     executablePath: findChromeExecutable(),
     headless: true,
-    args: ['--disable-dev-shm-usage', '--hide-scrollbars'],
+    args: ['--disable-dev-shm-usage', '--hide-scrollbars', ...sandboxArgs()],
   });
 
   try {

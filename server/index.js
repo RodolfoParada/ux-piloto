@@ -6,6 +6,7 @@ const { parseTargetUrl, UrlError } = require('./url-guard');
 const { fetchAsset, extensionFor, fileNameFromUrl } = require('./assets');
 const { createZip } = require('./zip');
 const { HttpError, readJsonBody, sendJson } = require('./http-helpers');
+const { createRateLimiter } = require('./rate-limit');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const SHARED_DIR = path.join(__dirname, '..', 'shared');
@@ -22,8 +23,45 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
-function createUxCaptureServer({ allowPrivate = process.env.ALLOW_PRIVATE_HOSTS === '1' } = {}) {
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+function parseList(value) {
+  return String(value || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function clientIp(request) {
+  if (process.env.TRUST_PROXY === '1') {
+    const forwarded = String(request.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (forwarded) return forwarded;
+  }
+  return request.socket.remoteAddress;
+}
+
+function applyCors(request, response, allowedOrigins) {
+  const origin = request.headers.origin;
+  if (!origin || !allowedOrigins.includes(origin)) return;
+  response.setHeader('Access-Control-Allow-Origin', origin);
+  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  response.setHeader('Vary', 'Origin');
+}
+
+function createUxCaptureServer({
+  allowPrivate = process.env.ALLOW_PRIVATE_HOSTS === '1',
+  allowedOrigins = parseList(process.env.ALLOWED_ORIGINS),
+  captureLimitPerHour = Number(process.env.CAPTURE_LIMIT_PER_HOUR) || 30,
+} = {}) {
   let activeCaptures = 0;
+  const limiter = createRateLimiter({ limit: captureLimitPerHour, windowMs: ONE_HOUR_MS });
+
+  function enforceRateLimit(request) {
+    if (!limiter.consume(clientIp(request))) {
+      throw new HttpError(429, 'Has alcanzado el límite de capturas por hora. Inténtalo más tarde.');
+    }
+  }
 
   function serveStatic(request, response, pathname) {
     const isShared = pathname.startsWith('/shared/');
@@ -42,6 +80,7 @@ function createUxCaptureServer({ allowPrivate = process.env.ALLOW_PRIVATE_HOSTS 
   }
 
   async function handleCapture(request, response) {
+    enforceRateLimit(request);
     const body = await readJsonBody(request);
     const url = parseTargetUrl(body.url, { allowPrivate });
     if (activeCaptures >= MAX_CONCURRENT_CAPTURES) {
@@ -68,6 +107,7 @@ function createUxCaptureServer({ allowPrivate = process.env.ALLOW_PRIVATE_HOSTS 
   }
 
   async function handleExportZip(request, response) {
+    enforceRateLimit(request);
     const body = await readJsonBody(request);
     if (typeof body.html !== 'string' || body.html.length === 0) {
       throw new HttpError(400, 'Falta el HTML que se quiere exportar.');
@@ -112,9 +152,13 @@ function createUxCaptureServer({ allowPrivate = process.env.ALLOW_PRIVATE_HOSTS 
   return http.createServer(async (request, response) => {
     const requestUrl = new URL(request.url, 'http://localhost');
     const route = `${request.method} ${requestUrl.pathname}`;
+    applyCors(request, response, allowedOrigins);
 
     try {
-      if (request.method === 'GET' && requestUrl.pathname === '/api/asset') {
+      if (request.method === 'OPTIONS') {
+        response.writeHead(204);
+        response.end();
+      } else if (request.method === 'GET' && requestUrl.pathname === '/api/asset') {
         await handleAsset(request, response, requestUrl);
       } else if (routes[route]) {
         await routes[route](request, response, requestUrl);
