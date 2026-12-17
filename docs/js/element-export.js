@@ -1,4 +1,4 @@
-const INLINE_PROPERTIES = [
+export const INLINE_PROPERTIES = [
   'display', 'position', 'top', 'right', 'bottom', 'left', 'z-index', 'box-sizing',
   'width', 'min-width', 'max-width', 'height', 'min-height', 'max-height', 'overflow',
   'margin', 'padding', 'border', 'border-radius', 'box-shadow', 'opacity',
