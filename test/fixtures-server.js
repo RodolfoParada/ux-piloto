@@ -20,7 +20,8 @@ const PAGE = `<!DOCTYPE html>
 </html>`;
 
 const CSS = `.hero { padding: 40px; background-image: url(../img/hero.png); }
-.lead { font-size: 28px; color: rgb(200, 0, 0); }`;
+.lead { font-size: 28px; color: rgb(200, 0, 0); }
+.site-header h1 { color: rgb(205, 0, 3); }`;
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
 

@@ -106,3 +106,29 @@ test('aplica el límite de capturas por IP con respuesta 429', async () => {
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('el ZIP incluye los archivos extra (brief y tokens) validados', async () => {
+  await withServer(async ({ base }) => {
+    const response = await fetch(`${base}/api/export-zip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        html: '<p>hola</p>',
+        assets: [],
+        name: 'paquete',
+        extraFiles: [
+          { name: 'brief.md', content: '# Brief' },
+          { name: 'tokens.css', content: ':root{}' },
+          { name: '../evil.md', content: 'x' },
+          { name: 'script.js', content: 'x' },
+        ],
+      }),
+    });
+    assert.equal(response.status, 200);
+    const archive = Buffer.from(await response.arrayBuffer()).toString('latin1');
+    assert.match(archive, /brief\.md/);
+    assert.match(archive, /tokens\.css/);
+    assert.doesNotMatch(archive, /evil\.md/);
+    assert.doesNotMatch(archive, /script\.js/);
+  });
+});

@@ -9,6 +9,8 @@ import { showToast } from './toast.js';
 import { openDialog, confirmAction } from './dialog.js';
 import { domToMarkdown } from './markdown.js';
 import { elementToInlineHtml, pageToHtml, collectAssetUrls, selectionLabel } from './element-export.js';
+import { renderSystemPanel } from './system-panel.js';
+import { collectTokens, findCoherenceIssues, buildAgentBrief, tokensToCss, componentMarkdown } from './analysis.js';
 import { copyText, downloadBlob, downloadText, slugify } from './utils.js';
 
 const SAMPLE_URLS = ['https://uxpilot.ai', 'https://example.com'];
@@ -122,6 +124,15 @@ function renderActiveTab() {
     renderResources($('#resources-content'), state.capture);
   } else if (state.tab === 'code') {
     renderCodeTab();
+  } else if (state.tab === 'system') {
+    renderSystemPanel($('#system-content'), {
+      doc: state.capture ? preview.getDocument() : null,
+      capture: state.capture,
+      selected: preview.getSelection(),
+      onHighlight: (element) => preview.selectElement(element),
+      onSaveSystem: saveSystem,
+      onSaveComponent: saveComponent,
+    });
   } else if (state.tab === 'collections') {
     renderCollections($('#collections-content'), { onView: viewCollectionItem, onDelete: deleteCollectionItem });
   }
@@ -184,20 +195,38 @@ async function handleCapture(event) {
   }
 }
 
+function agentPackage() {
+  const tokens = collectTokens(preview.getDocument());
+  const issues = findCoherenceIssues(tokens);
+  return {
+    tokens,
+    issues,
+    brief: buildAgentBrief({ url: state.capture.url, title: state.capture.title, tokens, issues }),
+    css: tokensToCss(tokens),
+  };
+}
+
 async function handleDownloadZip() {
   const output = currentOutput();
+  const pkg = agentPackage();
   showToast('Preparando el ZIP con las imágenes…', 'info');
   try {
-    const blob = await exportZip({ html: output.html, assets: collectAssetUrls(output.assetRoot), name: fileBase(output) });
+    const blob = await exportZip({
+      html: output.html,
+      assets: collectAssetUrls(output.assetRoot),
+      name: fileBase(output),
+      extraFiles: [
+        { name: 'brief.md', content: pkg.brief },
+        { name: 'tokens.css', content: pkg.css },
+      ],
+    });
     downloadBlob(blob, `${fileBase(output)}.zip`);
   } catch (error) {
     showToast(error.message, 'error');
   }
 }
 
-async function handleSaveCollection() {
-  const output = currentOutput();
-  const defaultName = output.scope === 'elemento' ? `${selectionLabel(preview.getSelection())}` : new URL(state.capture.url).hostname;
+async function askAndSave({ kind, defaultName, html, markdown }) {
   const values = await openDialog({
     title: 'Guardar en colección',
     message: 'Se guardará en este navegador para reutilizarlo más adelante.',
@@ -211,15 +240,44 @@ async function handleSaveCollection() {
   const saved = addCollectionItem({
     name: values.name || defaultName,
     note: values.note,
-    kind: output.scope === 'elemento' ? 'elemento' : 'pagina',
+    kind,
     url: state.capture.url,
-    html: output.html,
-    markdown: output.markdown,
+    html,
+    markdown,
   });
   if (saved) {
     showToast('Guardado en tus colecciones.');
     if (state.tab === 'collections') renderActiveTab();
   }
+}
+
+async function handleSaveCollection() {
+  const output = currentOutput();
+  const defaultName = output.scope === 'elemento' ? selectionLabel(preview.getSelection()) : new URL(state.capture.url).hostname;
+  await askAndSave({
+    kind: output.scope === 'elemento' ? 'elemento' : 'pagina',
+    defaultName,
+    html: output.html,
+    markdown: output.markdown,
+  });
+}
+
+function saveSystem(tokens, issues) {
+  return askAndSave({
+    kind: 'sistema',
+    defaultName: `Sistema · ${new URL(state.capture.url).hostname}`,
+    html: tokensToCss(tokens),
+    markdown: buildAgentBrief({ url: state.capture.url, title: state.capture.title, tokens, issues }),
+  });
+}
+
+function saveComponent(element, info) {
+  return askAndSave({
+    kind: 'componente',
+    defaultName: info.name,
+    html: elementToInlineHtml(element),
+    markdown: componentMarkdown(info),
+  });
 }
 
 function viewCollectionItem(item) {

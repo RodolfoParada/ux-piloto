@@ -80,6 +80,10 @@ Variables adicionales del servidor público:
 - **Exportación**: copiar o descargar como HTML (con estilos calculados en línea en el caso de los elementos), como Markdown, copiar el CSS del elemento, y descargar un ZIP con el HTML y todas sus imágenes.
 - **Recursos**: lista de imágenes y iconos SVG, con búsqueda, copia de URL y descarga individual.
 - **Colecciones**: guarda capturas o elementos con nombre y nota en el navegador para reutilizarlos.
+- **Sistema de diseño**: extrae la paleta, tipografías, tamaños de letra y radios de la captura, y permite guardarlos como sistema reutilizable.
+- **Comprobación de coherencia**: detecta colores casi iguales, demasiadas tipografías o tamaños de letra, y radios distintos. Cada incidencia tiene un botón «Ver» que señala el elemento en la vista previa.
+- **Unificar componentes**: al seleccionar un elemento con clases, busca sus instancias repetidas en la página y muestra qué propiedades varían entre ellas. Se puede guardar como componente.
+- **Paquete para agente**: el ZIP incluye `brief.md` (paleta, tipografías, incoherencias e instrucciones) y `tokens.css` con variables CSS.
 
 ## Cómo funciona
 

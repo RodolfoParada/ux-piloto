@@ -3,6 +3,7 @@ import { copyText, formatDate, shortUrl } from './utils.js';
 import { showToast } from './toast.js';
 
 const STORAGE_KEY = 'ux-capture.collections';
+const KIND_LABELS = { pagina: 'Página', elemento: 'Elemento', componente: 'Componente', sistema: 'Sistema' };
 
 export function loadCollections() {
   try {
@@ -52,7 +53,7 @@ export function renderCollections(container, { onView, onDelete }) {
       el('article', { class: 'collection-card' }, [
         el('div', { class: 'collection-head' }, [
           el('strong', { text: item.name }),
-          el('span', { class: 'badge', text: item.kind === 'pagina' ? 'Página' : 'Elemento' }),
+          el('span', { class: 'badge', text: KIND_LABELS[item.kind] || 'Elemento' }),
         ]),
         el('p', { class: 'resource-sub', text: `${shortUrl(item.url)} · ${formatDate(item.createdAt)}` }),
         item.note ? el('p', { class: 'collection-note', text: item.note }) : null,

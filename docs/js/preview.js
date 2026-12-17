@@ -135,6 +135,7 @@ export function createPreview({ canvas, onSelectionChange }) {
     refresh,
     setScale,
     clearSelection,
+    selectElement: select,
     getDocument: () => frame.contentDocument,
     getSelection: () => state.selected,
     setSelectMode(enabled) {

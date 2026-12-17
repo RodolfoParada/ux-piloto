@@ -13,6 +13,9 @@ const SHARED_DIR = path.join(__dirname, '..', 'shared');
 const MAX_CONCURRENT_CAPTURES = 2;
 const MAX_ZIP_ASSETS = 60;
 const MAX_HTML_BYTES = 5 * 1024 * 1024;
+const EXTRA_FILE_NAME = /^[a-z0-9_-]+\.(md|css|txt|json)$/i;
+const MAX_EXTRA_FILES = 5;
+const MAX_EXTRA_FILE_BYTES = 512 * 1024;
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -134,7 +137,15 @@ function createUxCaptureServer({
       }
     }
 
-    const archive = createZip([{ name: 'index.html', data: `<!DOCTYPE html>\n${html.replace(/^<!DOCTYPE html>\s*/i, '')}` }, ...entries]);
+    const extraEntries = (Array.isArray(body.extraFiles) ? body.extraFiles : [])
+      .filter((file) => EXTRA_FILE_NAME.test(file?.name) && typeof file.content === 'string' && file.content.length <= MAX_EXTRA_FILE_BYTES)
+      .slice(0, MAX_EXTRA_FILES)
+      .map((file) => ({ name: file.name, data: file.content }));
+    const archive = createZip([
+      { name: 'index.html', data: `<!DOCTYPE html>\n${html.replace(/^<!DOCTYPE html>\s*/i, '')}` },
+      ...extraEntries,
+      ...entries,
+    ]);
     const fileName = String(body.name || 'captura').replace(/[^a-z0-9_-]+/gi, '-').slice(0, 60) || 'captura';
     response.writeHead(200, {
       'Content-Type': 'application/zip',

@@ -35,8 +35,8 @@ export async function captureSite({ url, viewport, removeOverlays }) {
   return response.json();
 }
 
-export async function exportZip({ html, assets, name }) {
-  const response = await postJson('/api/export-zip', { html, assets, name });
+export async function exportZip({ html, assets, name, extraFiles = [] }) {
+  const response = await postJson('/api/export-zip', { html, assets, name, extraFiles });
   return response.blob();
 }
 
