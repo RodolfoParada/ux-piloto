@@ -1,14 +1,33 @@
+import { downloadBlob } from './utils.js';
+
+const API_BASE = (document.querySelector('meta[name="ux-capture-api-base"]')?.content || '').replace(/\/$/, '');
+const CONNECTION_ERROR = 'No se pudo conectar con el servidor de captura. Comprueba que está en marcha.';
+
+async function send(path, options) {
+  try {
+    return await fetch(`${API_BASE}${path}`, options);
+  } catch {
+    throw new Error(CONNECTION_ERROR);
+  }
+}
+
+async function ensureOk(response) {
+  if (response.ok) return response;
+  const data = await response.json().catch(() => ({}));
+  throw new Error(data.error || 'Ha ocurrido un error inesperado.');
+}
+
 async function postJson(path, body) {
-  const response = await fetch(path, {
+  const response = await send(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.error || 'Ha ocurrido un error inesperado.');
-  }
-  return response;
+  return ensureOk(response);
+}
+
+function fileNameFrom(disposition) {
+  return disposition?.match(/filename="([^"]+)"/)?.[1] || 'recurso';
 }
 
 export async function captureSite({ url, viewport, removeOverlays }) {
@@ -21,6 +40,7 @@ export async function exportZip({ html, assets, name }) {
   return response.blob();
 }
 
-export function assetDownloadUrl(url) {
-  return `/api/asset?url=${encodeURIComponent(url)}`;
+export async function downloadAsset(url) {
+  const response = await ensureOk(await send(`/api/asset?url=${encodeURIComponent(url)}`));
+  downloadBlob(await response.blob(), fileNameFrom(response.headers.get('content-disposition')));
 }

@@ -34,3 +34,16 @@ test('parseTargetUrl acepta http(s) y rechaza otros protocolos y hosts privados'
   assert.throws(() => parseTargetUrl('no es una url'), UrlError);
   assert.equal(parseTargetUrl('http://127.0.0.1:8080', { allowPrivate: true }).port, '8080');
 });
+
+const { createRateLimiter } = require('../server/rate-limit');
+
+test('createRateLimiter limita por clave dentro de la ventana', () => {
+  let clock = 0;
+  const limiter = createRateLimiter({ limit: 2, windowMs: 1000, now: () => clock });
+  assert.equal(limiter.consume('a'), true);
+  assert.equal(limiter.consume('a'), true);
+  assert.equal(limiter.consume('a'), false);
+  assert.equal(limiter.consume('b'), true);
+  clock = 1500;
+  assert.equal(limiter.consume('a'), true);
+});

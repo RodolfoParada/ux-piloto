@@ -25,6 +25,37 @@ Variables de entorno opcionales:
 | `CHROME_PATH` | autodetección | Ruta al ejecutable de Chrome. |
 | `ALLOW_PRIVATE_HOSTS` | `0` | Pon `1` para permitir capturar `localhost` o redes privadas. |
 
+## Despliegue: GitHub Pages + servidor propio
+
+GitHub Pages solo sirve archivos estáticos, así que se separan dos piezas:
+
+1. **Interfaz** → GitHub Pages (carpeta `docs/`, generada con `npm run build:pages`).
+2. **Servidor de captura** → cualquier hosting que ejecute contenedores Docker (el `Dockerfile` incluido instala Chromium).
+
+Pasos:
+
+```bash
+# 1. Despliega el servidor (ejemplo) y anota su URL pública, por ejemplo https://ux-capture.tu-hosting.example
+#    En su configuración define ALLOWED_ORIGINS=https://rodolfoparada.github.io
+
+# 2. Genera la interfaz apuntando a ese servidor
+npm run build:pages -- https://ux-capture.tu-hosting.example
+
+# 3. Sube docs/ al repositorio y en GitHub: Settings → Pages → Source: "Deploy from a branch",
+#    rama main, carpeta /docs.
+```
+
+Variables adicionales del servidor público:
+
+| Variable | Descripción |
+| --- | --- |
+| `ALLOWED_ORIGINS` | Orígenes del navegador permitidos (separados por comas). Obligatorio para Pages. |
+| `CAPTURE_LIMIT_PER_HOUR` | Capturas por IP y hora (por defecto 30). |
+| `TRUST_PROXY` | Pon `1` si el servidor está detrás de un proxy, para leer la IP real de `X-Forwarded-For`. |
+| `CHROME_NO_SANDBOX` | Ya viene a `1` en el Dockerfile (necesario dentro de contenedores). |
+
+> Un servidor de captura abierto a Internet puede usarse para hacer peticiones a otras webs. Por eso hay límite de capturas por IP; además, `ALLOWED_ORIGINS` impide que otras webs usen tu servidor desde el navegador. No sustituye a autenticación si lo necesitas más restringido.
+
 ## Qué hace
 
 - **Captura de página completa** con scroll automático para cargar contenido diferido, con escritorio (1440 px), tablet (768 px) o móvil (390 px).

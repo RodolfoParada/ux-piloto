@@ -1,5 +1,5 @@
 import { el, clear, emptyState } from './dom.js';
-import { assetDownloadUrl } from './api.js';
+import { downloadAsset } from './api.js';
 import { copyText, downloadBlob } from './utils.js';
 import { showToast } from './toast.js';
 
@@ -22,7 +22,12 @@ function imageCard(image) {
         text: 'Copiar URL',
         onclick: () => copyText(image.url).then(() => showToast('URL copiada.'), () => showToast('No se pudo copiar la URL.', 'error')),
       }),
-      el('a', { class: 'btn btn-ghost btn-small', href: assetDownloadUrl(image.url), download: '', text: 'Descargar' }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-ghost btn-small',
+        text: 'Descargar',
+        onclick: () => downloadAsset(image.url).catch((error) => showToast(error.message, 'error')),
+      }),
     ]),
   ]);
 }

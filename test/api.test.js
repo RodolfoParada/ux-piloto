@@ -76,3 +76,33 @@ test('exporta un ZIP con index.html y los recursos descargados', { skip: !chrome
     assert.ok(names.some((name) => name.startsWith('assets/001-')), 'la imagen se incluye en assets/');
   });
 });
+
+test('responde a preflight CORS solo para orígenes permitidos', async () => {
+  const server = createUxCaptureServer({ allowPrivate: true, allowedOrigins: ['https://usuario.github.io'] });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const allowed = await fetch(`${base}/api/capture`, { method: 'OPTIONS', headers: { Origin: 'https://usuario.github.io' } });
+    assert.equal(allowed.status, 204);
+    assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://usuario.github.io');
+
+    const denied = await fetch(`${base}/api/capture`, { method: 'OPTIONS', headers: { Origin: 'https://otro.example' } });
+    assert.equal(denied.headers.get('access-control-allow-origin'), null);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('aplica el límite de capturas por IP con respuesta 429', async () => {
+  const server = createUxCaptureServer({ allowPrivate: true, captureLimitPerHour: 1 });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = () => fetch(`${base}/api/capture`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: 'http://127.0.0.1:1/' }) });
+  try {
+    await post();
+    const limited = await post();
+    assert.equal(limited.status, 429);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
