@@ -25,6 +25,20 @@ Variables de entorno opcionales:
 | `CHROME_PATH` | autodetección | Ruta al ejecutable de Chrome. |
 | `ALLOW_PRIVATE_HOSTS` | `0` | Pon `1` para permitir capturar `localhost` o redes privadas. |
 
+## Despliegue gratuito: GitHub Pages + Hugging Face Spaces
+
+Hugging Face Spaces (SDK Docker, hardware "CPU basic") es gratuito y tiene 2 vCPU y 16 GB de RAM, suficientes para webs pesadas. El plan gratuito de Render (0,1 CPU, 512 MB) no lo es.
+
+1. Crea una cuenta en huggingface.co y un Space nuevo con SDK **Docker** y hardware **CPU basic**.
+2. Sube el contenido del repositorio al Space, con `ALLOWED_ORIGINS=https://rodolfoparada.github.io` en *Settings → Variables*.
+3. Genera la interfaz apuntando al Space y sube `docs/` a GitHub:
+
+```bash
+npm run build:pages -- https://TU-USUARIO-TU-SPACE.hf.space
+```
+
+El Dockerfile usa el puerto 7860 por defecto, que es el que espera Spaces.
+
 ## Despliegue: GitHub Pages + servidor propio
 
 GitHub Pages solo sirve archivos estáticos, así que se separan dos piezas:
