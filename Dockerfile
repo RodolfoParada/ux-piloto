@@ -6,7 +6,7 @@ RUN apt-get update \
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=3000 \
+    PORT=7860 \
     CHROME_PATH=/usr/bin/chromium \
     CHROME_NO_SANDBOX=1
 
@@ -18,5 +18,5 @@ COPY shared ./shared
 COPY public ./public
 
 USER node
-EXPOSE 3000
+EXPOSE 7860
 CMD ["node", "server/index.js"]

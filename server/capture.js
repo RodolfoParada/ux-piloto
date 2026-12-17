@@ -3,7 +3,17 @@ const { findChromeExecutable } = require('./chrome-path');
 const { resolveStylesheets } = require('./stylesheets');
 const { serializeRenderedPage } = require('./snapshot-in-page');
 
-const NAVIGATION_TIMEOUT_MS = 45000;
+const NAVIGATION_TIMEOUT_MS = 30000;
+const CAPTURE_BUDGET_MS = 120000;
+const LOW_MEMORY_ARGS = [
+  '--disable-gpu',
+  '--disable-extensions',
+  '--disable-background-networking',
+  '--disable-features=Translate,MediaRouter,OptimizationHints',
+  '--renderer-process-limit=1',
+  '--js-flags=--max-old-space-size=160',
+];
+const BLOCKED_RESOURCE_TYPES = new Set(['media', 'websocket', 'manifest', 'eventsource']);
 const VIEWPORT_WIDTHS = { desktop: 1440, tablet: 768, mobile: 390 };
 const VIEWPORT_HEIGHT = 900;
 
@@ -21,7 +31,7 @@ async function scrollThroughPage(page) {
   await page.evaluate(async () => {
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const step = Math.max(200, Math.floor(window.innerHeight * 0.8));
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 40; i++) {
       window.scrollBy(0, step);
       await wait(120);
       if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) break;
@@ -29,7 +39,7 @@ async function scrollThroughPage(page) {
     window.scrollTo(0, 0);
     await wait(300);
   });
-  await page.waitForNetworkIdle({ idleTime: 500, timeout: 10000 }).catch(() => {});
+  await page.waitForNetworkIdle({ idleTime: 800, timeout: 8000 }).catch(() => {});
 }
 
 function escapeStyleContent(css) {
@@ -50,16 +60,30 @@ async function capturePage(targetUrl, { viewport = 'desktop', removeOverlays = t
   const browser = await puppeteer.launch({
     executablePath: findChromeExecutable(),
     headless: true,
-    args: ['--disable-dev-shm-usage', '--hide-scrollbars', ...sandboxArgs()],
+    args: ['--disable-dev-shm-usage', '--hide-scrollbars', ...LOW_MEMORY_ARGS, ...sandboxArgs()],
   });
+
+  let timedOut = false;
+  const budget = setTimeout(() => {
+    timedOut = true;
+    browser.close().catch(() => {});
+  }, CAPTURE_BUDGET_MS);
 
   try {
     const page = await browser.newPage();
     const userAgent = (await browser.userAgent()).replace('HeadlessChrome', 'Chrome');
     await page.setUserAgent(userAgent);
     await page.setViewport({ width, height: VIEWPORT_HEIGHT, deviceScaleFactor: 1 });
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      if (BLOCKED_RESOURCE_TYPES.has(request.resourceType())) {
+        request.abort();
+      } else {
+        request.continue();
+      }
+    });
 
-    const response = await page.goto(targetUrl, { waitUntil: 'networkidle2', timeout: NAVIGATION_TIMEOUT_MS });
+    const response = await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: NAVIGATION_TIMEOUT_MS });
     if (!response) {
       throw new CaptureError('El sitio no devolvió respuesta.');
     }
@@ -89,8 +113,14 @@ async function capturePage(targetUrl, { viewport = 'desktop', removeOverlays = t
       },
       capturedAt: new Date().toISOString(),
     };
+  } catch (error) {
+    if (timedOut) {
+      throw new CaptureError('La web tardó demasiado en cargarse. Prueba con una página más ligera.');
+    }
+    throw error;
   } finally {
-    await browser.close();
+    clearTimeout(budget);
+    await browser.close().catch(() => {});
   }
 }
 
