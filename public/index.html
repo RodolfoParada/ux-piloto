@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UX Capture · Copia la interfaz de cualquier web para tu agente</title>
+  <meta name="description" content="Captura una página web o un bloque concreto como HTML, Markdown, CSS, imágenes e iconos SVG listos para tu agente de programación.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">UX</span>
+      <span class="brand-name">UX Capture</span>
+    </div>
+    <form id="capture-form" class="capture-form" autocomplete="off">
+      <label class="visually-hidden" for="url-input">Dirección de la web a capturar</label>
+      <input id="url-input" name="url" type="text" inputmode="url" placeholder="https://uxpilot.ai" required>
+      <label class="visually-hidden" for="viewport-select">Tamaño de pantalla</label>
+      <select id="viewport-select" name="viewport">
+        <option value="desktop">Escritorio · 1440 px</option>
+        <option value="tablet">Tablet · 768 px</option>
+        <option value="mobile">Móvil · 390 px</option>
+      </select>
+      <label class="checkbox-label" title="Elimina popups, modales y superposiciones que tapan la página">
+        <input id="remove-overlays" type="checkbox" checked>
+        <span>Quitar ventanas emergentes</span>
+      </label>
+      <button id="capture-button" type="submit" class="btn btn-primary">Capturar</button>
+    </form>
+  </header>
+
+  <main class="workspace">
+    <section class="stage" aria-label="Vista previa de la captura">
+      <div class="stage-toolbar">
+        <div class="scope">
+          <span class="scope-label">Alcance</span>
+          <strong id="scope-name">Página completa</strong>
+          <button id="clear-selection" type="button" class="btn btn-ghost btn-small" hidden>Volver a la página completa</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="toggle-select" type="button" class="btn btn-toggle" aria-pressed="false" disabled>Seleccionar elemento</button>
+          <button id="toggle-edit" type="button" class="btn btn-toggle" aria-pressed="false" disabled>Editar texto</button>
+        </div>
+      </div>
+
+      <div class="stage-body">
+        <div id="stage-empty" class="stage-empty">
+          <div class="hero-mark" aria-hidden="true">✦</div>
+          <h1>Copia la interfaz de cualquier web</h1>
+          <p>Escribe una dirección y te devolvemos la página renderizada con su diseño real: HTML, CSS, imágenes e iconos SVG.</p>
+          <div class="chip-row" id="sample-chips"></div>
+        </div>
+        <div id="stage-loading" class="stage-loading" hidden role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Capturando la página…</p>
+          <p class="panel-hint">Esto puede tardar unos segundos mientras se carga todo el contenido.</p>
+        </div>
+        <div id="preview-viewport" class="preview-viewport" hidden>
+          <div id="preview-canvas" class="preview-canvas"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Herramientas de exportación">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" class="tab is-active" data-tab="element" aria-selected="true">Inspector</button>
+        <button type="button" role="tab" class="tab" data-tab="resources" aria-selected="false">Recursos</button>
+        <button type="button" role="tab" class="tab" data-tab="code" aria-selected="false">Código</button>
+        <button type="button" role="tab" class="tab" data-tab="collections" aria-selected="false">Colecciones</button>
+      </div>
+
+      <div class="panel-body">
+        <section id="tab-element" class="tab-content is-active" role="tabpanel"></section>
+        <section id="tab-resources" class="tab-content" role="tabpanel" hidden>
+          <div id="resources-content"></div>
+        </section>
+        <section id="tab-code" class="tab-content" role="tabpanel" hidden>
+          <div id="code-notice" class="code-notice" hidden>
+            <span id="code-notice-text"></span>
+            <button id="code-notice-back" type="button" class="btn btn-ghost btn-small">Volver a la captura</button>
+          </div>
+          <div id="code-content"></div>
+        </section>
+        <section id="tab-collections" class="tab-content" role="tabpanel" hidden>
+          <div id="collections-content"></div>
+        </section>
+      </div>
+
+      <footer class="panel-actions">
+        <button id="copy-html" type="button" class="btn btn-secondary" disabled>Copiar HTML</button>
+        <button id="copy-markdown" type="button" class="btn btn-secondary" disabled>Copiar Markdown</button>
+        <button id="download-html" type="button" class="btn btn-ghost" disabled>Descargar HTML</button>
+        <button id="download-zip" type="button" class="btn btn-ghost" disabled>Descargar ZIP</button>
+        <button id="save-collection" type="button" class="btn btn-primary" disabled>Guardar en colección</button>
+      </footer>
+    </aside>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <dialog id="app-dialog" class="app-dialog"></dialog>
+</body>
+</html>

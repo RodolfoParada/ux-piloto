@@ -1,0 +1,18 @@
+{
+  "name": "ux-capture",
+  "version": "1.0.0",
+  "description": "Captura la interfaz de cualquier web como HTML, Markdown, CSS, imágenes y SVG.",
+  "private": true,
+  "type": "commonjs",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.43.1"
+  }
+}
